@@ -2,6 +2,11 @@
 
 An interactive smart-city traffic management prototype built with **Python, Flask, JavaScript, Leaflet and Three.js**. The project demonstrates how a centralized dashboard can visualize junction-level traffic conditions, organize traffic-assistance requests, record road incidents, configure signal settings and compare alternative driving routes across Bengaluru.
 
+## Live Demo
+
+**[Open Smart Bengaluru Traffic Management](https://smart-city-traffic-management-kq46.onrender.com)** — explore the deployed application.
+
+
 > **Project status:** Academic / hackathon demonstration. Traffic counts and congestion trends are generated as simulated demo data. The application does not currently receive live CCTV feeds, operate physical traffic lights or dispatch real-world response teams.
 
 ## Overview
