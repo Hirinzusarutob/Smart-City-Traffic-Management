@@ -206,3 +206,133 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ADVANCED MAP CONTROLS */
+
+.advanced-map-controls,
+.map-status-panel,
+.advanced-map-legend {
+    background: rgba(8, 14, 27, 0.94);
+    color: #ffffff;
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    backdrop-filter: blur(12px);
+    font-family: Arial, sans-serif;
+}
+
+.advanced-map-controls {
+    width: 165px;
+}
+
+.map-control-heading,
+.map-status-heading {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    color: #22d6a0;
+}
+
+.advanced-map-controls button {
+    width: 100%;
+    padding: 9px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 7px;
+    background: #172438;
+    color: white;
+    cursor: pointer;
+    text-align: left;
+    font-size: 11px;
+}
+
+.advanced-map-controls button:hover {
+    background: #24435b;
+    border-color: #22d6a0;
+}
+
+.map-status-panel {
+    min-width: 190px;
+}
+
+.map-status-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    font-size: 11px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.map-status-row strong {
+    color: #22d6a0;
+}
+
+.map-status-footer {
+    margin-top: 9px;
+    font-size: 9px;
+    color: #aebbd0;
+}
+
+.advanced-map-legend {
+    font-size: 10px;
+    line-height: 2;
+}
+
+.advanced-map-legend strong {
+    display: block;
+    color: #22d6a0;
+    margin-bottom: 5px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.legend-dot.high {
+    background: #ff4d5e;
+}
+
+.legend-dot.moderate {
+    background: #f4bd48;
+}
+
+.legend-dot.low {
+    background: #22d6a0;
+}
+
+.emergency-vehicle-marker {
+    font-size: 26px;
+    text-align: center;
+    filter: drop-shadow(0 2px 4px #000);
+}
+
+.emergency-direction {
+    display: inline-block;
+}
+
+.map-popup {
+    min-width: 150px;
+}
+
+.map-popup-title {
+    font-weight: 800;
+}
+
+@media (max-width: 600px) {
+    .advanced-map-controls {
+        width: 135px;
+    }
+
+    .map-status-panel {
+        min-width: 150px;
+    }
+}
+

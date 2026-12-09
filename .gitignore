@@ -226,3 +226,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 >>>>>>> cba5606bb6fb8c65e615508d6b7ef4fd2a5ab090
+
+# Local database files
+*.db
+*.db-shm
+*.db-wal

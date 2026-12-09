@@ -4,332 +4,993 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Bengaluru Traffic Management</title>
+    <meta name="theme-color" content="#080e19">
 
-    <!-- Leaflet Map CSS -->
-    <link rel="stylesheet"
-          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <title>Smart Bengaluru | Traffic Command Centre</title>
 
-    <!-- Dashboard CSS -->
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/map.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}">
 
     <style>
+        :root {
+            --bg: #080e19;
+            --surface: #101a2a;
+            --surface-2: #142238;
+            --border: rgba(151,179,211,.13);
+            --text: #edf4ff;
+            --muted: #8fa3bd;
+            --green: #39d6a0;
+            --blue: #5798ff;
+            --red: #ff6879;
+            --yellow: #f4bd55;
+            --purple: #a78bfa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 25px;
+        }
+
+        body {
+            background:
+                radial-gradient(ellipse at 75% -10%, rgba(49,103,180,.16), transparent 38%),
+                var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+        }
+
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+
+        .app-layout { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 255px;
+            min-width: 255px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            padding: 25px 16px;
+            display: flex;
+            flex-direction: column;
+            background: rgba(12,22,37,.97);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 5px 9px 28px;
+        }
+
+        .brand-logo {
+            width: 43px;
+            height: 43px;
+            border-radius: 13px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg,#35d6a0,#2788e9);
+            color: #06131b;
+            font-weight: 900;
+            font-size: 17px;
+        }
+
+        .brand h2 {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: 14px;
+            letter-spacing: .7px;
+        }
+
+        .brand p {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 4px;
+            letter-spacing: 1.4px;
+        }
+
+        .nav-label {
+            padding: 15px 12px 9px;
+            color: #647991;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.7px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            overflow-y: auto;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            text-decoration: none;
+            color: #91a4bd;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            transition: .2s ease;
+        }
+
+        .nav-link span { width: 19px; text-align: center; font-size: 15px; }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--green);
+            background: linear-gradient(90deg,rgba(53,214,160,.13),rgba(53,214,160,.025));
+            border-color: rgba(53,214,160,.13);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            padding: 18px 9px 0;
+            font-size: 12px;
+        }
+
+        .sidebar-footer small {
+            display: block;
+            color: var(--muted);
+            margin-top: 6px;
+            font-size: 10px;
+        }
+
+        .main-content {
+            width: calc(100% - 255px);
+            min-width: 0;
+            max-width: 1800px;
+            margin: auto;
+            padding: 30px 35px 50px;
+        }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .top-header h1 {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: clamp(23px,3vw,31px);
+            letter-spacing: -.8px;
+        }
+
+        .top-header p {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: rgba(57,214,160,.08);
+            border: 1px solid rgba(57,214,160,.2);
+            padding: 11px 14px;
+            border-radius: 10px;
+            color: var(--green);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--green);
+            animation: pulse 1.8s infinite;
+        }
+
+        @keyframes pulse { 50% { opacity: .35; } }
+
+        .date-display {
+            font-size: 11px;
+            color: var(--muted);
+            text-align: right;
+        }
+
+        .dashboard-section { margin-bottom: 32px; min-width: 0; }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 17px;
+        }
+
+        .section-heading h2 {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: 18px;
+        }
+
+        .section-heading p {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        .section-tag {
+            font-size: 9px;
+            color: var(--green);
+            letter-spacing: 1.2px;
+            font-weight: 800;
+            padding: 7px 10px;
+            border: 1px solid rgba(57,214,160,.2);
+            border-radius: 7px;
+            background: rgba(57,214,160,.06);
+            white-space: nowrap;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 15px;
+        }
+
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+            padding: 21px;
+            background: linear-gradient(145deg,#14243a,#101a2a);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            transition: .25s ease;
+        }
+
+        .stat-card:hover, .advanced-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(87,152,255,.35);
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 10px;
+            background: rgba(87,152,255,.12);
+            font-size: 16px;
+        }
+
+        .stat-card h2 {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: 30px;
+            margin-top: 17px;
+        }
+
+        .stat-card small {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 6px;
+        }
+
+        .green { color: var(--green) !important; }
+        .red { color: var(--red) !important; }
+        .yellow { color: var(--yellow) !important; }
+        .blue { color: var(--blue) !important; }
+
+        .advanced-panel, .route-planner {
+            padding: 23px;
+            background: linear-gradient(145deg,rgba(20,35,56,.96),rgba(13,24,40,.96));
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            box-shadow: 0 12px 35px rgba(0,0,0,.12);
+        }
+
+        .advanced-panel h2, .route-planner h2 {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: 18px;
+        }
+
+        .section-description {
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.7;
+            margin-top: 9px;
+        }
+
+        .advanced-grid {
+            display: grid;
+            grid-template-columns: repeat(4,minmax(0,1fr));
+            gap: 13px;
+            margin-top: 20px;
+        }
+
+        .advanced-card {
+            min-width: 0;
+            padding: 17px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(8,18,31,.65);
+            transition: .25s ease;
+        }
+
+        .advanced-card h3 {
+            font-size: 12px;
+            color: #c9d9ec;
+            margin-bottom: 12px;
+        }
+
+        .advanced-card .metric {
+            font-family: 'Space Grotesk',sans-serif;
+            font-size: 27px;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        .advanced-card p {
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .map-panel {
+            overflow: hidden;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 17px;
+        }
+
+        .map-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .map-toolbar p { color: var(--muted); font-size: 10px; }
+
+        .map-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 14px;
+            color: #b4c4d8;
+            font-size: 10px;
+        }
+
         #trafficMap {
             width: 100%;
             height: 550px;
             min-height: 400px;
-            border-radius: 14px;
+            border-radius: 10px;
             z-index: 1;
+            background: #13243a;
         }
 
-        .route-planner {
-            margin-top: 22px;
-            padding: 22px;
-            border: 1px solid #26364d;
-            border-radius: 14px;
-            background: #101c30;
-            color: #eaf2ff;
-        }
-
-        .route-planner h2 {
-            margin-top: 0;
-        }
-
-        .route-inputs {
+        .route-inputs, .advanced-form {
             display: grid;
-            grid-template-columns: 1fr 1fr auto;
-            gap: 12px;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 13px;
+            margin-top: 19px;
         }
 
-        .route-inputs input {
+        .route-inputs { grid-template-columns: 1fr 1fr auto; }
+
+        .route-inputs input, .advanced-form input, .advanced-form select,
+        .dispatch-form input, .dispatch-form select,
+        .incident-layout input, .incident-layout select {
+            width: 100%;
             min-width: 0;
-            padding: 13px;
-            border: 1px solid #344761;
-            border-radius: 8px;
-            background: #0a1425;
-            color: white;
+            padding: 13px 14px;
+            border-radius: 9px;
+            border: 1px solid #2a3d56;
+            background: #0b1626;
+            color: var(--text);
+            outline: none;
+            font-size: 12px;
+            transition: .2s;
         }
 
-        .route-inputs button {
-            padding: 13px 18px;
-            border: 0;
-            border-radius: 8px;
-            background: #2878e5;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
+        input:focus, select:focus {
+            border-color: var(--blue) !important;
+            box-shadow: 0 0 0 3px rgba(87,152,255,.1);
         }
+
+        input::placeholder { color: #657a95; }
+
+        label {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            margin-bottom: 7px;
+        }
+
+        .advanced-form button { grid-column: 1 / -1; }
+
+        button, .primary-btn {
+            border: 0;
+            border-radius: 9px;
+            padding: 12px 17px;
+            background: linear-gradient(120deg,#248fdf,#3978ef);
+            color: white;
+            font-size: 11px;
+            font-weight: 800;
+            transition: .2s ease;
+        }
+
+        button:hover { transform: translateY(-2px); filter: brightness(1.13); }
+        .secondary-btn { background: #263951; border: 1px solid #3a506c; }
 
         .route-result {
             margin-top: 12px;
-            padding: 15px;
-            border: 1px solid #344761;
-            border-radius: 9px;
-            background: #14243b;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #0c192a;
+            color: var(--text);
         }
 
-        .route-result.recommended {
-            border-color: #20c997;
+        .route-result.recommended { border-color: var(--green); }
+        .route-result p { font-size: 11px; margin: 7px 0; }
+
+        #routeMessage, #emergencyMessage, #incidentMessage,
+        #aiAlertMessage, #pollutionMessage {
+            font-size: 11px;
+            color: var(--green);
+            margin-top: 13px;
         }
 
-        .route-result p {
-            margin: 7px 0;
+        .advanced-list { margin-top: 13px; }
+
+        .advanced-item {
+            padding: 14px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            background: #0b1727;
+            border: 1px solid var(--border);
+            color: #d9e6f6;
+            font-size: 11px;
+            overflow-wrap: anywhere;
         }
 
-        #routeMessage {
-            margin-top: 15px;
+        .advanced-item p { margin: 7px 0; line-height: 1.5; }
+        .empty-state { color: var(--muted); padding: 13px 0; font-size: 11px; }
+        .status-text { color: var(--green); font-size: 10px; margin-top: 15px; }
+
+        .junction-grid, .signal-grid, #junctionGrid, #signalGrid, #predictionGrid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 13px;
         }
 
-        @media(max-width: 750px) {
-            .route-inputs {
+        .dispatch-layout, .incident-layout {
+            display: grid;
+            grid-template-columns: minmax(240px,.8fr) minmax(0,1.5fr);
+            gap: 16px;
+        }
+
+        .dispatch-form, .dispatch-list-container,
+        .incident-layout > div, .incident-layout form {
+            padding: 21px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            background: var(--surface);
+            min-width: 0;
+        }
+
+        .dispatch-form h3, .dispatch-list-container h3,
+        .incident-layout h3 {
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+
+        .dispatch-form label, .incident-layout label { margin-top: 13px; }
+        .dispatch-form button, .incident-layout button { width: 100%; margin-top: 15px; }
+        .emergency-card { border-color: rgba(255,104,121,.3); }
+        .prediction-card { border-color: rgba(167,139,250,.3); }
+        .corridor-card { border-color: rgba(57,214,160,.3); }
+
+        footer {
+            margin-top: 45px;
+            padding: 23px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            text-align: center;
+            font-size: 11px;
+        }
+
+        footer strong { color: var(--green); }
+
+        @media(max-width:1100px) {
+            .main-content { padding: 25px 20px; }
+            .stats-grid, .advanced-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+            .junction-grid, #junctionGrid, #signalGrid, #predictionGrid {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+        }
+
+        @media(max-width:750px) {
+            .app-layout { display: block; }
+            .sidebar {
+                position: relative;
+                width: 100%;
+                height: auto;
+                min-width: 0;
+                padding: 15px;
+            }
+            .sidebar nav {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 8px;
+            }
+            .nav-label, .sidebar-footer { display: none; }
+            .nav-link { white-space: nowrap; padding: 9px 12px; }
+            .main-content { width: 100%; padding: 22px 14px; }
+            .top-header { align-items: flex-start; flex-direction: column; }
+            .header-right { width: 100%; justify-content: space-between; }
+            .stats-grid, .advanced-grid, .junction-grid,
+            #junctionGrid, #signalGrid, #predictionGrid {
+                grid-template-columns: repeat(2,minmax(0,1fr));
+            }
+            .route-inputs, .advanced-form, .dispatch-layout, .incident-layout {
                 grid-template-columns: 1fr;
             }
+            .advanced-form button { grid-column: auto; }
+            #trafficMap { height: 400px; min-height: 350px; }
+        }
 
-            #trafficMap {
-                height: 400px;
+        @media(max-width:420px) {
+            .stats-grid, .advanced-grid, .junction-grid,
+            #junctionGrid, #signalGrid, #predictionGrid {
+                grid-template-columns: 1fr;
             }
+            .map-panel, .advanced-panel, .route-planner { padding: 14px; }
         }
     </style>
 </head>
 
 <body>
-
 <div class="app-layout">
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
         <div class="brand">
-            <h2>SMART CITY</h2>
-            <p>Traffic Intelligence</p>
+            <div class="brand-logo">SB</div>
+            <div>
+                <h2>SMART BENGALURU</h2>
+                <p>TRAFFIC INTELLIGENCE</p>
+            </div>
         </div>
 
+        <div class="nav-label">MAIN MENU</div>
         <nav>
-            <a href="#overview" class="nav-link active">Overview</a>
-            <a href="#traffic-section" class="nav-link">Traffic Map</a>
-            <a href="#junction-section" class="nav-link">Junctions</a>
-            <a href="#route-section" class="nav-link">Alternate Routes</a>
-            <a href="#dispatch-section" class="nav-link">Assistance</a>
-            <a href="#incident-section" class="nav-link">Incidents</a>
-            <a href="#signal-section" class="nav-link">Signals</a>
+            <a href="#overview" class="nav-link active"><span>◈</span> Overview</a>
+            <a href="#control-centre-section" class="nav-link"><span>▦</span> Control Centre</a>
+            <a href="#traffic-section" class="nav-link"><span>⌖</span> Live Traffic Map</a>
+            <a href="#junction-section" class="nav-link"><span>▤</span> Junction Monitoring</a>
+            <a href="#route-section" class="nav-link"><span>⇄</span> Smart Route Planner</a>
+        </nav>
+
+        <div class="nav-label">INTELLIGENCE & RESPONSE</div>
+        <nav>
+            <a href="#prediction-section" class="nav-link"><span>✧</span> AI Predictions</a>
+            <a href="#emergency-section" class="nav-link"><span>✚</span> Emergency Corridor</a>
+            <a href="#dispatch-section" class="nav-link"><span>◉</span> Assistance Centre</a>
+            <a href="#incident-section" class="nav-link"><span>⚑</span> Incident Reports</a>
+            <a href="#signal-section" class="nav-link"><span>◉</span> Signal Management</a>
+            <a href="#camera-section" class="nav-link"><span>◉</span> AI Camera Alerts</a>
+            <a href="#pollution-section" class="nav-link"><span>♧</span> Environment</a>
         </nav>
 
         <div class="sidebar-footer">
-            <p>Bengaluru, Karnataka</p>
-            <small>Smart Traffic Demo</small>
+            <p>⌖ Bengaluru, Karnataka</p>
+            <small>Intelligent Urban Mobility System</small>
         </div>
     </aside>
 
-
-    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-        <!-- HEADER -->
         <header class="top-header">
             <div>
-                <h1>Traffic Management Dashboard</h1>
-                <p>Smart Bengaluru Traffic Monitoring System</p>
+                <h1>Traffic Command Centre</h1>
+                <p>AI-assisted urban mobility monitoring and response platform</p>
             </div>
-
-            <div class="date-display" id="currentDate"></div>
+            <div class="header-right">
+                <div class="system-status">
+                    <span class="status-dot"></span>
+                    DEMONSTRATION SYSTEM
+                </div>
+                <div class="date-display" id="currentDate"></div>
+            </div>
         </header>
 
-
-        <!-- OVERVIEW -->
-        <section id="overview">
-            <h2>Traffic Overview</h2>
+        <section id="overview" class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <h2>City Traffic Overview</h2>
+                    <p>Network performance across monitored Bengaluru junctions</p>
+                </div>
+                <span class="section-tag">NETWORK STATUS</span>
+            </div>
 
             <div class="stats-grid">
-
                 <div class="stat-card">
-                    <p>Total Vehicles</p>
+                    <div class="stat-top"><span>Total Vehicles</span><span class="stat-icon">🚘</span></div>
                     <h2 id="totalVehicles">0</h2>
+                    <small>Vehicles across monitored junctions</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>High Traffic</p>
-                    <h2 id="highCount">0</h2>
+                    <div class="stat-top"><span>High Traffic</span><span class="stat-icon">🔴</span></div>
+                    <h2 id="highCount" class="red">0</h2>
+                    <small>Junctions requiring attention</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>Moderate Traffic</p>
-                    <h2 id="moderateCount">0</h2>
+                    <div class="stat-top"><span>Moderate Traffic</span><span class="stat-icon">🟡</span></div>
+                    <h2 id="moderateCount" class="yellow">0</h2>
+                    <small>Junctions under observation</small>
                 </div>
-
                 <div class="stat-card">
-                    <p>Low Traffic</p>
-                    <h2 id="lowCount">0</h2>
+                    <div class="stat-top"><span>Low Traffic</span><span class="stat-icon">🟢</span></div>
+                    <h2 id="lowCount" class="green">0</h2>
+                    <small>Junctions flowing normally</small>
                 </div>
-
             </div>
-
-            <p>Last updated: <span id="lastUpdated">Waiting...</span></p>
+            <p class="status-text">Last network update: <span id="lastUpdated">Waiting...</span></p>
         </section>
 
+        <section id="control-centre-section" class="dashboard-section">
+            <div class="advanced-panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>City-Wide Control Centre</h2>
+                        <p>Unified monitoring of network operations and response resources</p>
+                    </div>
+                    <span class="section-tag">COMMAND VIEW</span>
+                </div>
+                <div class="advanced-grid">
+                    <div class="advanced-card">
+                        <h3>Monitored Junctions</h3>
+                        <div class="metric" id="controlJunctions">8</div>
+                        <p>Locations in the current demonstration network</p>
+                    </div>
+                    <div class="advanced-card">
+                        <h3>Active Emergencies</h3>
+                        <div class="metric red" id="controlEmergencies">0</div>
+                        <p>Emergency response vehicles</p>
+                    </div>
+                    <div class="advanced-card">
+                        <h3>Active Corridors</h3>
+                        <div class="metric green" id="controlCorridors">0</div>
+                        <p>Simulated signal-priority corridors</p>
+                    </div>
+                    <div class="advanced-card">
+                        <h3>Pending Alerts</h3>
+                        <div class="metric yellow" id="controlAlerts">0</div>
+                        <p>Alerts awaiting operator review</p>
+                    </div>
+                </div>
+                <p class="status-text" id="controlCentreUpdated">Waiting for control centre data...</p>
+            </div>
+        </section>
 
-        <!-- MAP -->
         <section id="traffic-section" class="dashboard-section">
-            <h2>Bengaluru Live Traffic Map</h2>
-
-            <div class="map-legend">
-                <span>🔴 High Traffic</span>
-                <span>🟡 Moderate Traffic</span>
-                <span>🟢 Low Traffic</span>
-            </div>
-
-            <div id="trafficMap"></div>
-        </section>
-
-
-        <!-- ALTERNATE ROUTE PLANNER -->
-        <section id="route-section" class="dashboard-section">
-
-            <div class="route-planner">
-
-                <h2>Smart Alternate Route Planner</h2>
-
-                <p>
-                    Find alternate driving routes to avoid junctions
-                    marked with high congestion.
-                </p>
-
-                <div class="route-inputs">
-
-                    <input
-                        type="text"
-                        id="routeSource"
-                        placeholder="Source (e.g. Majestic)"
-                    >
-
-                    <input
-                        type="text"
-                        id="routeDestination"
-                        placeholder="Destination (e.g. Silk Board)"
-                    >
-
-                    <button
-                        type="button"
-                        id="findRouteBtn"
-                        onclick="findAlternateRoutes()">
-                        Find Best Route
-                    </button>
-
+            <div class="section-heading">
+                <div>
+                    <h2>Bengaluru Traffic Network</h2>
+                    <p>Geospatial view of traffic conditions and emergency vehicles</p>
                 </div>
-
-                <div id="routeMessage"></div>
-                <div id="routeResults"></div>
-
+                <span class="section-tag">TRAFFIC MAP</span>
             </div>
-
+            <div class="map-panel">
+                <div class="map-toolbar">
+                    <p>JUNCTION MONITORING / BENGALURU</p>
+                    <p>OpenStreetMap · Leaflet</p>
+                </div>
+                <div class="map-legend">
+                    <span>🔴 High Traffic</span>
+                    <span>🟡 Moderate Traffic</span>
+                    <span>🟢 Low Traffic</span>
+                    <span>🚑 Emergency Vehicle</span>
+                </div>
+                <div id="trafficMap"></div>
+            </div>
         </section>
 
+        <section id="route-section" class="dashboard-section">
+            <div class="route-planner">
+                <div class="section-heading">
+                    <div>
+                        <h2>Smart Alternate Route Planner</h2>
+                        <p>Compare available routes and identify options around congested junctions</p>
+                    </div>
+                    <span class="section-tag">ROUTE INTELLIGENCE</span>
+                </div>
+                <div class="route-inputs">
+                    <input type="text" id="routeSource" placeholder="Source (e.g. Majestic)">
+                    <input type="text" id="routeDestination" placeholder="Destination (e.g. Silk Board)">
+                    <button type="button" id="findRouteBtn" onclick="findAlternateRoutes()">Find Best Route →</button>
+                </div>
+                <div id="routeMessage" aria-live="polite"></div>
+                <div id="routeResults"></div>
+            </div>
+        </section>
 
-        <!-- JUNCTIONS -->
         <section id="junction-section" class="dashboard-section">
-            <h2>Traffic Junction Monitoring</h2>
+            <div class="section-heading">
+                <div>
+                    <h2>Traffic Junction Monitoring</h2>
+                    <p>Vehicle density and congestion status by location</p>
+                </div>
+                <span class="section-tag">JUNCTION STATUS</span>
+            </div>
             <div id="junctionGrid" class="junction-grid"></div>
         </section>
 
-
-        <!-- TRAFFIC ASSISTANCE -->
-        <section id="dispatch-section" class="dashboard-section">
-            <h2>Traffic Assistance Centre</h2>
-
-            <div class="dispatch-layout">
-
-                <div class="dispatch-form">
-                    <h3>Request Traffic Assistance</h3>
-
-                    <label for="dispatchJunction">Select Junction</label>
-
-                    <select id="dispatchJunction"></select>
-
-                    <label for="dispatchReason">Reason</label>
-
-                    <input
-                        type="text"
-                        id="dispatchReason"
-                        placeholder="Enter assistance reason"
-                    >
-
-                    <button id="requestDispatchBtn" type="button">
-                        Request Assistance
-                    </button>
+        <section id="emergency-section" class="dashboard-section">
+            <div class="advanced-panel emergency-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>🚑 Emergency Green Corridor</h2>
+                        <p>Emergency vehicle tracking and simulated junction prioritisation</p>
+                    </div>
+                    <span class="section-tag">PRIORITY RESPONSE</span>
                 </div>
 
-                <div class="dispatch-list-container">
-                    <h3>Assistance Requests</h3>
-                    <p>Total Requests: <span id="dispatchTotal">0</span></p>
-
-                    <div id="dispatchList"></div>
+                <div class="advanced-form">
+                    <div>
+                        <label for="emergencyVehicleId">Vehicle ID</label>
+                        <input type="text" id="emergencyVehicleId" placeholder="AMBULANCE-001">
+                    </div>
+                    <div>
+                        <label for="emergencyVehicleType">Vehicle Type</label>
+                        <select id="emergencyVehicleType">
+                            <option value="Ambulance">Ambulance</option>
+                            <option value="Fire Engine">Fire Engine</option>
+                            <option value="Police Vehicle">Police Vehicle</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="emergencyLatitude">GPS Latitude</label>
+                        <input type="number" id="emergencyLatitude" placeholder="12.9767" step="any">
+                    </div>
+                    <div>
+                        <label for="emergencyLongitude">GPS Longitude</label>
+                        <input type="number" id="emergencyLongitude" placeholder="77.5713" step="any">
+                    </div>
+                    <div>
+                        <label for="emergencySpeed">Speed (km/h)</label>
+                        <input type="number" id="emergencySpeed" placeholder="40" value="40" min="0" max="200">
+                    </div>
+                    <div>
+                        <label for="emergencyHeading">Heading (degrees)</label>
+                        <input type="number" id="emergencyHeading" placeholder="0–360" min="0" max="360">
+                    </div>
+                    <button type="button" id="updateEmergencyBtn">Update Emergency GPS</button>
                 </div>
 
+                <p id="emergencyMessage" aria-live="polite"></p>
+
+                <div class="advanced-grid">
+                    <div class="advanced-card">
+                        <h3>Active Emergency Vehicles</h3>
+                        <div id="emergencyVehicleList" class="advanced-list">
+                            <p class="empty-state">No active vehicles.</p>
+                        </div>
+                    </div>
+                    <div class="advanced-card corridor-card">
+                        <h3>Green Corridor Status</h3>
+                        <div id="greenCorridorList" class="advanced-list">
+                            <p class="empty-state">No active corridors.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="section-description">
+                    Demonstration mode: GPS proximity selects nearby stored junctions.
+                    Real-world signal control requires authorised traffic authority integration.
+                </p>
             </div>
         </section>
 
+        <section id="prediction-section" class="dashboard-section">
+            <div class="advanced-panel prediction-card">
+                <div class="section-heading">
+                    <div>
+                        <h2>✧ AI Congestion Intelligence</h2>
+                        <p>Short-term traffic estimates and congestion risk analysis</p>
+                    </div>
+                    <span class="section-tag">PREDICTIVE ANALYTICS</span>
+                </div>
+                <div id="predictionGrid" class="advanced-grid">
+                    <p class="empty-state">Loading traffic predictions...</p>
+                </div>
+                <p class="section-description">
+                    Prediction quality depends on available traffic observations and the connected model.
+                </p>
+            </div>
+        </section>
 
-        <!-- INCIDENTS -->
+        <section id="dispatch-section" class="dashboard-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Traffic Assistance Centre</h2>
+                    <p>Assign and monitor traffic response requests</p>
+                </div>
+                <span class="section-tag">FIELD OPERATIONS</span>
+            </div>
+
+            <div class="dispatch-layout">
+                <div class="dispatch-form">
+                    <h3>Request Traffic Assistance</h3>
+                    <label for="dispatchJunction">Select Junction</label>
+                    <select id="dispatchJunction"></select>
+                    <label for="dispatchReason">Reason</label>
+                    <input type="text" id="dispatchReason" placeholder="Enter assistance reason">
+                    <button id="requestDispatchBtn" type="button">+ Request Assistance</button>
+                </div>
+                <div class="dispatch-list-container">
+                    <h3>Assistance Requests</h3>
+                    <p class="section-description">Total requests: <strong id="dispatchTotal">0</strong></p>
+                    <div id="dispatchList"></div>
+                </div>
+            </div>
+        </section>
+
         <section id="incident-section" class="dashboard-section">
-            <h2>Incident Reporting Centre</h2>
+            <div class="section-heading">
+                <div>
+                    <h2>Incident Reporting Centre</h2>
+                    <p>Register and monitor road incidents</p>
+                </div>
+                <span class="section-tag">INCIDENT RESPONSE</span>
+            </div>
 
             <div class="incident-layout">
-
                 <form id="incidentForm">
                     <h3>Report Road Incident</h3>
-
                     <label for="incidentTitle">Incident Description</label>
-
-                    <input
-                        type="text"
-                        id="incidentTitle"
-                        placeholder="Accident, road blockage, etc."
-                        required
-                    >
-
+                    <input type="text" id="incidentTitle" placeholder="Accident, road blockage, etc." required>
                     <label for="incidentJunction">Select Junction</label>
-
                     <select id="incidentJunction"></select>
-
                     <button type="submit">Submit Incident</button>
-
-                    <p id="incidentMessage"></p>
+                    <p id="incidentMessage" aria-live="polite"></p>
                 </form>
-
                 <div>
                     <h3>Reported Incidents</h3>
                     <div id="incidentList"></div>
                 </div>
-
             </div>
         </section>
 
-
-        <!-- SIGNAL CONTROL -->
         <section id="signal-section" class="dashboard-section">
-            <h2>Smart Signal Management</h2>
+            <div class="section-heading">
+                <div>
+                    <h2>Smart Signal Management</h2>
+                    <p>Monitor simulated adaptive signal recommendations</p>
+                </div>
+                <span class="section-tag">SIGNAL OPERATIONS</span>
+            </div>
             <div id="signalGrid" class="signal-grid"></div>
         </section>
 
+        <section id="camera-section" class="dashboard-section">
+            <div class="advanced-panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>AI Camera & Traffic Alerts</h2>
+                        <p>Operator review of events submitted by camera analytics or staff</p>
+                    </div>
+                    <span class="section-tag">EVENT MONITORING</span>
+                </div>
 
-        <footer style="margin-top:35px; padding:20px; text-align:center;">
-            <p>Smart Bengaluru Traffic Management System</p>
-            <small>Academic Hackathon Demonstration</small>
+                <div class="advanced-form">
+                    <div>
+                        <label for="aiAlertType">Alert Type</label>
+                        <select id="aiAlertType">
+                            <option value="Possible Accident">Possible Accident</option>
+                            <option value="Red Light Violation">Red Light Violation</option>
+                            <option value="Abnormal Congestion">Abnormal Congestion</option>
+                            <option value="Stopped Vehicle">Stopped Vehicle</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="aiAlertJunction">Junction</label>
+                        <select id="aiAlertJunction"></select>
+                    </div>
+                    <div>
+                        <label for="aiAlertDescription">Description</label>
+                        <input type="text" id="aiAlertDescription" placeholder="Describe the detected event">
+                    </div>
+                    <button type="button" id="submitAiAlertBtn">Submit Alert</button>
+                </div>
+
+                <p id="aiAlertMessage" aria-live="polite"></p>
+                <h3 style="margin-top:25px;font-size:13px;">Incoming Alerts</h3>
+                <div id="aiAlertList" class="advanced-list">
+                    <p class="empty-state">No alerts received.</p>
+                </div>
+                <p class="section-description">
+                    Alerts require human verification. No automatic violation enforcement or fine issuance is performed.
+                </p>
+            </div>
+        </section>
+
+        <section id="pollution-section" class="dashboard-section">
+            <div class="advanced-panel">
+                <div class="section-heading">
+                    <div>
+                        <h2>Environmental Monitoring</h2>
+                        <p>Air quality observations across monitored junctions</p>
+                    </div>
+                    <span class="section-tag">CITY ENVIRONMENT</span>
+                </div>
+
+                <div class="advanced-form">
+                    <div>
+                        <label for="pollutionJunction">Junction</label>
+                        <select id="pollutionJunction"></select>
+                    </div>
+                    <div>
+                        <label for="pollutionAqi">AQI Reading</label>
+                        <input type="number" id="pollutionAqi" placeholder="Enter AQI" min="0" max="1000" step="any">
+                    </div>
+                    <button type="button" id="submitPollutionBtn">Submit Sensor Reading</button>
+                </div>
+
+                <p id="pollutionMessage" aria-live="polite"></p>
+                <div id="pollutionList" class="advanced-list">
+                    <p class="empty-state">No sensor readings received.</p>
+                </div>
+                <p class="section-description">
+                    Sensor data must come from a connected and validated environmental monitoring source.
+                </p>
+            </div>
+        </section>
+
+        <footer>
+            <p><strong>SMART BENGALURU</strong> · Intelligent Traffic Management</p>
+            <p style="margin-top:8px;">AI-Assisted Urban Mobility · Simulation Demonstration</p>
         </footer>
 
     </main>
 </div>
 
-
-<!-- LEAFLET MAP JS MUST LOAD BEFORE map.js -->
+<!-- External libraries must load before the application modules. -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<!-- CHART.JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<!-- PROJECT JAVASCRIPT -->
+<!-- Application JavaScript: keep this order. -->
 <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 <script src="{{ url_for('static', filename='js/traffic.js') }}"></script>
 <script src="{{ url_for('static', filename='js/simulation.js') }}"></script>
